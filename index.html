@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>합격해라 (PassRadar) - 대학교 정시 합/불 시뮬레이터</title>
+    
+    <!-- 구글 폰트 적용 (기본 폰트: Noto Sans KR, 영문/숫자: Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome 아이콘 (무료 버전) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* 
+          =========================================
+          [디자인 가이드라인 및 공통 스타일 변수]
+          네이비 & 화이트 톤을 기반으로 하는 프리미엄 스타일 설정입니다.
+          필요에 따라 색상 코드(HEX)를 변경하여 커스텀할 수 있습니다.
+          =========================================
+        */
+        :root {
+            --primary-navy: #0f172a;       /* 가장 짙은 네이비 (헤더, 타이틀용) */
+            --secondary-navy: #1e293b;     /* 중간 네이비 (카드 헤더, 서브타이틀용) */
+            --accent-blue: #2563eb;        /* 포인트 블루 (버튼, 링크용) */
+            --accent-blue-hover: #1d4ed8;  /* 버튼 호버 시 색상 */
+            --bg-light: #f8fafc;           /* 배경 연한 그레이/화이트 */
+            --card-bg: #ffffff;            /* 카드 및 컨테이너 배경색 */
+            --text-dark: #334155;          /* 기본 본문 텍스트 색상 */
+            --text-muted: #64748b;         /* 연한 설명 텍스트 색상 */
+            --border-color: #e2e8f0;       /* 기본 경계선 색상 */
+
+            /* 합/불 결과 등급별 대표 색상 */
+            --color-safe: #166534;         /* 안정 - 짙은 초록 */
+            --bg-safe: #f0fdf4;            /* 안정 - 초록 배경 */
+            --border-safe: #bbf7d0;
+
+            --color-appropriate: #1e40af;  /* 적정 - 짙은 파랑 */
+            --bg-appropriate: #eff6ff;     /* 적정 - 파랑 배경 */
+            --border-appropriate: #bfdbfe;
+
+            --color-bold: #c2410c;         /* 소신/경합 - 짙은 오렌지 */
+            --bg-bold: #fff7ed;            /* 소신 - 오렌지 배경 */
+            --border-bold: #ffedd5;
+
+            --color-danger: #991b1b;       /* 불가 - 짙은 빨강 */
+            --bg-danger: #fef2f2;          /* 불가 - 빨강 배경 */
+            --border-danger: #fee2e2;
+        }
+
+        /* 기본 레이아웃 초기화 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.6;
+        }
+
+        /* 
+          =========================================
+          [1. 헤더 (Header) 스타일]
+          네이비 색상의 깔끔하고 세련된 상단 내비게이션 바입니다.
+          =========================================
+        */
+        header {
+            background-color: var(--primary-navy);
+            color: #ffffff;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.05em;
+        }
+
+        .logo span {
+            color: #60a5fa; /* 로고 포인트 스카이블루 */
+        }
+
+        .logo i {
+            font-size: 1.35rem;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            color: #ffffff;
+        }
+
+        /* 
+          =========================================
+          [2. 메인 컨텐츠 영역 레이아웃]
+          데스크톱에서는 좌우 2단 구성, 모바일에서는 1단 구성으로 반응합니다.
+          =========================================
+        */
+        main {
+            max-width: 1200px;
+            margin: 2.5rem auto;
+            padding: 0 1.5rem;
+            width: 100%;
+            flex-grow: 1;
+        }
+
+        .hero-section {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .hero-section h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary-navy);
+            margin-bottom: 0.5rem;
+        }
+
+        .hero-section p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        @media (max-width: 968px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 
+          =========================================
+          [3. 카드 공통 스타일]
+          깔끔한 흰색 바탕에 소프트 섀도우를 넣은 프리미엄 레이아웃입니다.
+          =========================================
+        */
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04), 0 8px 16px -6px rgba(15, 23, 42, 0.04);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .card-header {
+            background-color: #f8fafc;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-header h2 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--primary-navy);
+        }
+
+        .card-header i {
+            color: var(--accent-blue);
+            font-size: 1.2rem;
+        }
+
+        .card-body {
+            padding: 1.75rem;
+        }
+
+        /* 
+          =========================================
+          [4. 폼(입력창) 요소 스타일]
+          사용자가 점수를 깔끔하게 입력할 수 있는 필드입니다.
+          =========================================
+        */
+        .form-section-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--secondary-navy);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-left: 3px solid var(--accent-blue);
+            padding-left: 0.5rem;
+        }
+
+        .input-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper input, .input-wrapper select {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: var(--primary-navy);
+            background-color: #ffffff;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        /* 입력창 포커스 효과 */
+        .input-wrapper input:focus, .input-wrapper select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .input-wrapper input::placeholder {
+            color: #cbd5e1;
+        }
+
+        .unit {
+            position: absolute;
+            right: 1rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* 단위를 입력할 때 오른쪽에 여백 확보 */
+        .input-wrapper.has-unit input {
+            padding-right: 2.5rem;
+        }
+
+        /* 구분선 스타일 */
+        .divider {
+            height: 1px;
+            background-color: var(--border-color);
+            margin: 1.5rem 0;
+        }
+
+        /* 
+          =========================================
+          [5. 대학 및 학과 선택 스타일]
+          그룹 지정(가군/나군/다군) 뱃지 및 드롭다운입니다.
+          =========================================
+        */
+        .select-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .select-row {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 1rem;
+        }
+
+        .group-badge-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.25rem;
+        }
+
+        .group-badge {
+            background-color: #f1f5f9;
+            color: var(--text-dark);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            border: 1px solid var(--border-color);
+        }
+
+        .group-badge.ga { background-color: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .group-badge.na { background-color: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+        .group-badge.da { background-color: #fef9c3; color: #854d0e; border-color: #fef08a; }
+
+        /* 
+          =========================================
+          [6. 버튼 스타일]
+          네이비 베이스에 호버 및 리플 효과를 지원하는 프리미엄 버튼입니다.
+          =========================================
+        */
+        .btn-primary {
+            width: 100%;
+            background-color: var(--primary-navy);
+            color: #ffffff;
+            border: none;
+            padding: 1rem;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--secondary-navy);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.2);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        /* 
+          =========================================
+          [7. 우측 결과 표시 영역 스타일]
+          결과 출력 애니메이션과 시각적 게이지 및 뱃지 설정을 처리합니다.
+          =========================================
+        */
+        .result-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5rem 2rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .result-placeholder i {
+            font-size: 3.5rem;
+            color: #cbd5e1;
+            margin-bottom: 1.5rem;
+        }
+
+        .result-placeholder h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--secondary-navy);
+            margin-bottom: 0.5rem;
+        }
+
+        /* 결과 활성화 시 컨테이너 */
+        .result-active {
+            display: none; /* 초기에는 숨김 */
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 판독 등급 카드 스타일 */
+        .status-card {
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            margin-bottom: 1.75rem;
+            border: 1px solid transparent;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .status-badge {
+            font-size: 2rem;
+            font-weight: 900;
+            padding: 0.25rem 1.5rem;
+            border-radius: 50px;
+            letter-spacing: 0.05em;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .status-description {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-top: 0.25rem;
+        }
+
+        /* 각 결과 색상 클래스 */
+        .status-card.safe {
+            background-color: var(--bg-safe);
+            border-color: var(--border-safe);
+            color: var(--color-safe);
+        }
+        .status-card.safe .status-badge {
+            background-color: var(--color-safe);
+            color: #ffffff;
+        }
+
+        .status-card.appropriate {
+            background-color: var(--bg-appropriate);
+            border-color: var(--border-appropriate);
+            color: var(--color-appropriate);
+        }
+        .status-card.appropriate .status-badge {
+            background-color: var(--color-appropriate);
+            color: #ffffff;
+        }
+
+        .status-card.bold {
+            background-color: var(--bg-bold);
+            border-color: var(--border-bold);
+            color: var(--color-bold);
+        }
+        .status-card.bold .status-badge {
+            background-color: var(--color-bold);
+            color: #ffffff;
+        }
+
+        .status-card.danger {
+            background-color: var(--bg-danger);
+            border-color: var(--border-danger);
+            color: var(--color-danger);
+        }
+        .status-card.danger .status-badge {
+            background-color: var(--color-danger);
+            color: #ffffff;
+        }
+
+        /* 
+          =========================================
+          [8. 수치 및 비교 UI]
+          환산 총점과 커트라인의 크기 비교 및 뺄셈 결과를 보여주는 영역입니다.
+          =========================================
+        */
+        .score-comparison-box {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .score-block {
+            background-color: #f8fafc;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+        }
+
+        .score-block-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 0.35rem;
+        }
+
+        .score-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--primary-navy);
+        }
+
+        .diff-block {
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .diff-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 0.35rem;
+        }
+
+        .diff-value {
+            font-size: 1.7rem;
+            font-weight: 900;
+        }
+
+        /* 점수 차이 부호별 색상 */
+        .diff-plus { color: #2563eb; }
+        .diff-minus { color: #dc2626; }
+        .diff-zero { color: var(--text-dark); }
+
+        /* 
+          =========================================
+          [9. 시각적 게이지 바 (Meter Bar)]
+          직관적으로 커트라인과 본인의 성적 위치를 파악할 수 있는 스케일입니다.
+          =========================================
+        */
+        .gauge-container {
+            margin: 2rem 0;
+            padding: 0 0.5rem;
+        }
+
+        .gauge-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .gauge-bar-wrapper {
+            position: relative;
+            height: 12px;
+            background: linear-gradient(to right, #fca5a5 0%, #fef08a 40%, #bae6fd 70%, #bbf7d0 100%);
+            border-radius: 10px;
+            margin: 1.5rem 0;
+        }
+
+        /* 커트라인 구분 핀 */
+        .gauge-cutoff-pin {
+            position: absolute;
+            top: -6px;
+            width: 3px;
+            height: 24px;
+            background-color: #0f172a;
+            transform: translateX(-50%);
+            z-index: 10;
+        }
+
+        .gauge-cutoff-label {
+            position: absolute;
+            top: 22px;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--primary-navy);
+            white-space: nowrap;
+        }
+
+        /* 내 점수 위치 마커 */
+        .gauge-my-marker {
+            position: absolute;
+            top: -12px;
+            width: 24px;
+            height: 24px;
+            background-color: var(--accent-blue);
+            color: #ffffff;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: translateX(-50%);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+            z-index: 12;
+            transition: left 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .gauge-my-marker i {
+            font-size: 0.65rem;
+        }
+
+        .gauge-my-label {
+            position: absolute;
+            bottom: 24px;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--accent-blue);
+            white-space: nowrap;
+            background-color: #eff6ff;
+            padding: 0.15rem 0.4rem;
+            border: 1px solid #bfdbfe;
+            border-radius: 4px;
+        }
+
+        .gauge-legend {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-top: 2rem;
+            color: var(--text-muted);
+        }
+
+        .gauge-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        .legend-color {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* 
+          =========================================
+          [10. 세부 영역별 환산 점수 분석 테이블]
+          점수가 어떤 가중치로 합산되었는지 직관적으로 보여주는 표입니다.
+          =========================================
+        */
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            margin-top: 1rem;
+        }
+
+        .detail-table th {
+            background-color: #f1f5f9;
+            color: var(--secondary-navy);
+            font-weight: 700;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+            border-bottom: 1.5px solid var(--border-color);
+        }
+
+        .detail-table td {
+            padding: 0.6rem 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-dark);
+        }
+
+        .detail-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 
+          =========================================
+          [11. 예외 처리용 모달(Modal) 창]
+          오류가 발생했을 때 기본 브라우저 alert 대신 나타나는 프리미엄 모달입니다.
+          =========================================
+        */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            max-width: 400px;
+            width: 90%;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: scale(0.9);
+            transition: transform 0.25s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-icon {
+            font-size: 3rem;
+            color: #dc2626;
+            margin-bottom: 1rem;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary-navy);
+            margin-bottom: 0.75rem;
+        }
+
+        .modal-body {
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            margin-bottom: 1.5rem;
+            line-height: 1.5;
+        }
+
+        .btn-modal-close {
+            background-color: var(--primary-navy);
+            color: #ffffff;
+            border: none;
+            padding: 0.65rem 1.75rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .btn-modal-close:hover {
+            background-color: var(--secondary-navy);
+        }
+
+        /* 
+          =========================================
+          [12. 하단 푸터 (Footer) 스타일]
+          =========================================
+        */
+        footer {
+            background-color: var(--primary-navy);
+            color: #64748b;
+            padding: 2rem;
+            text-align: center;
+            font-size: 0.85rem;
+            border-top: 1px solid var(--secondary-navy);
+            margin-top: auto;
+        }
+
+        footer p {
+            max-width: 600px;
+            margin: 0 auto 0.5rem auto;
+        }
+
+        footer a {
+            color: #94a3b8;
+            text-decoration: none;
+        }
+        
+        footer a:hover {
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 상단 내비게이션 바 -->
+    <header>
+        <div class="header-container">
+            <div class="logo">
+                <i class="fa-solid fa-square-poll-vertical"></i>
+                합격해라<span>PassRadar</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#"><i class="fa-solid fa-house"></i> 홈</a></li>
+                <li><a href="https://www.adiga.kr" target="_blank" title="대학어디가 포털로 이동"><i class="fa-solid fa-circle-info"></i> 대학 어디가</a></li>
+            </ul>
+        </div>
+    </header>
+
+    <!-- 메인 레이아웃 -->
+    <main>
+        <!-- 인트로 문구 -->
+        <div class="hero-section">
+            <h1>정시 지원 합격 시뮬레이터</h1>
+            <p>수능 표준점수와 백분위를 입력하여 목표 대학의 합격 가능성을 정밀하게 예측해 보세요.</p>
+        </div>
+
+        <div class="grid-container">
+            
+            <!-- 좌측: 성적 및 목표 대학 입력 카드 -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <h2>내 성적 및 지원 목표 입력</h2>
+                </div>
+                <div class="card-body">
+                    <form id="simulatorForm" onsubmit="event.preventDefault(); calculatePrediction();">
+                        
+                        <!-- (1) 목표 대학 및 학과 선택 -->
+                        <div class="form-section-title">
+                            <i class="fa-solid fa-graduation-cap"></i> 1. 목표 대학 / 학과 선택
+                        </div>
+                        <div class="select-layout">
+                            <div class="select-row">
+                                <div class="input-group">
+                                    <label for="universitySelect">목표 대학교</label>
+                                    <div class="input-wrapper">
+                                        <select id="universitySelect" onchange="onUniversityChange()">
+                                            <!-- 자바스크립트에서 대학 목록을 자동으로 로드합니다. -->
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="input-group">
+                                    <label for="departmentSelect">학과 (전형군)</label>
+                                    <div class="input-wrapper">
+                                        <select id="departmentSelect" onchange="onDepartmentChange()">
+                                            <!-- 선택된 대학교에 속한 학과들이 로드됩니다. -->
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- 모집군 및 가중치 간략 표시 바 -->
+                            <div class="group-badge-container">
+                                <span class="group-badge ga" id="targetGroupBadge">가군</span>
+                                <span id="targetSummaryText" style="font-size: 0.8rem; color: var(--text-muted);">국어 30%, 수학 40%, 탐구 30% 반영</span>
+                            </div>
+                        </div>
+
+                        <div class="divider"></div>
+
+                        <!-- (2) 수능 성적 입력 -->
+                        <div class="form-section-title">
+                            <i class="fa-solid fa-calculator"></i> 2. 내 수능 성적 입력
+                        </div>
+
+                        <!-- 국어 / 수학 입력 -->
+                        <div class="input-grid-2">
+                            <div class="input-group">
+                                <label for="koreanStd">국어 표준점수</label>
+                                <div class="input-wrapper has-unit">
+                                    <input type="number" id="koreanStd" placeholder="예: 130" min="0" max="200" required>
+                                    <span class="unit">점</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="koreanPercent">국어 백분위</label>
+                                <div class="input-wrapper has-unit">
+                                    <input type="number" id="koreanPercent" placeholder="예: 95" min="0" max="100" required>
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-grid-2">
+                            <div class="input-group">
+                                <label for="mathStd">수학 표준점수</label>
+                                <div class="input-wrapper has-unit">
+                                    <input type="number" id="mathStd" placeholder="예: 135" min="0" max="200" required>
+                                    <span class="unit">점</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="mathPercent">수학 백분위</label>
+                                <div class="input-wrapper has-unit">
+                                    <input type="number" id="mathPercent" placeholder="예: 97" min="0" max="100" required>
+                                    <span class="unit">%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 탐구 1 / 탐구 2 표준점수 입력 -->
+                        <div class="input-grid-2">
+                            <div class="input-group">
+                                <label for="inquiry1Std">탐구1 표준점수</label>
+                                <div class="input-wrapper has-unit">
+                                    <input type="number" id="inquiry1Std" placeholder="예: 66" min="0" max="100" required>
+                                    <span class="unit">점</span>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="inquiry2Std">탐구2 표준점수</label>
+                                <div class="input-wrapper has-unit">
+                                    <input type="number" id="inquiry2Std" placeholder="예: 62" min="0" max="100" required>
+                                    <span class="unit">점</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 영어 / 한국사 등급 선택 -->
+                        <div class="input-grid-2">
+                            <div class="input-group">
+                                <label for="englishGrade">영어 등급</label>
+                                <div class="input-wrapper">
+                                    <select id="englishGrade">
+                                        <option value="1">1등급</option>
+                                        <option value="2">2등급</option>
+                                        <option value="3">3등급</option>
+                                        <option value="4">4등급</option>
+                                        <option value="5">5등급</option>
+                                        <option value="6">6등급</option>
+                                        <option value="7">7등급</option>
+                                        <option value="8">8등급</option>
+                                        <option value="9">9등급</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label for="historyGrade">한국사 등급</label>
+                                <div class="input-wrapper">
+                                    <select id="historyGrade">
+                                        <option value="1">1등급</option>
+                                        <option value="2">2등급</option>
+                                        <option value="3">3등급</option>
+                                        <option value="4">4등급</option>
+                                        <option value="5">5등급</option>
+                                        <option value="6">6등급</option>
+                                        <option value="7">7등급</option>
+                                        <option value="8">8등급</option>
+                                        <option value="9">9등급</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 예측하기 실행 버튼 -->
+                        <button type="submit" class="btn-primary">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i>
+                            합격 가능성 판독하기
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 우측: 합/불 판독 결과 카드 -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="fa-solid fa-chart-simple"></i>
+                    <h2>합격 예측 리포트</h2>
+                </div>
+                
+                <!-- (A) 결과 계산 전에 보여줄 플레이스홀더 화면 -->
+                <div class="result-placeholder" id="placeholderView">
+                    <i class="fa-solid fa-hourglass-half"></i>
+                    <h3>아직 판독 결과가 없습니다</h3>
+                    <p>왼쪽 창에 성적과 목표 대학교를 입력하고 <br><strong>[합격 가능성 판독하기]</strong> 버튼을 클릭해 주세요.</p>
+                </div>
+
+                <!-- (B) 실제 결과 출력 영역 (기본은 숨김 처리) -->
+                <div class="card-body result-active" id="resultView">
+                    
+                    <!-- 판독 결과 뱃지 (안정 / 적정 / 소신 / 불가) -->
+                    <div class="status-card" id="resultStatusCard">
+                        <div class="status-badge" id="resultStatusBadge">판독중</div>
+                        <div class="status-description" id="resultStatusDesc">합격 컷보다 충분히 높은 점수입니다.</div>
+                    </div>
+
+                    <!-- 총점 비교 상자 -->
+                    <div class="score-comparison-box">
+                        <div class="score-block">
+                            <div class="score-block-title">내 대학 환산 점수</div>
+                            <div class="score-value" id="userScoreVal">0.00</div>
+                        </div>
+                        <div class="diff-block" id="diffBlock">
+                            <div class="diff-title">커트라인과 점수 차</div>
+                            <div class="diff-value" id="scoreDiffVal">0.00</div>
+                        </div>
+                    </div>
+
+                    <!-- 시각적 비교 게이지 (Meter Bar) -->
+                    <div class="gauge-container">
+                        <div class="gauge-label-row">
+                            <span>불가권</span>
+                            <span>지원 합격권</span>
+                        </div>
+                        
+                        <div class="gauge-bar-wrapper">
+                            <!-- 합격 커트라인 표시선 -->
+                            <div class="gauge-cutoff-pin" style="left: 50%;">
+                                <div class="gauge-cutoff-label">커트라인 (<span id="cutoffScoreVal">0.0</span>)</div>
+                            </div>
+                            <!-- 내 점수 표시 핀 -->
+                            <div class="gauge-my-marker" id="userMarker" style="left: 50%;">
+                                <i class="fa-solid fa-user"></i>
+                                <div class="gauge-my-label" id="userMarkerLabel">내 점수</div>
+                            </div>
+                        </div>
+
+                        <!-- 색상 설명선 (범례) -->
+                        <div class="gauge-legend">
+                            <div class="gauge-legend-item">
+                                <span class="legend-color" style="background-color: var(--color-safe);"></span> 안정
+                            </div>
+                            <div class="gauge-legend-item">
+                                <span class="legend-color" style="background-color: var(--color-appropriate);"></span> 적정
+                            </div>
+                            <div class="gauge-legend-item">
+                                <span class="legend-color" style="background-color: var(--color-bold);"></span> 소신
+                            </div>
+                            <div class="gauge-legend-item">
+                                <span class="legend-color" style="background-color: var(--color-danger);"></span> 불가
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <!-- 상세 환산 과정 설명 표 -->
+                    <div class="form-section-title" style="margin-top: 1rem;">
+                        <i class="fa-solid fa-circle-info"></i> 성적 환산 세부 내역
+                    </div>
+                    
+                    <table class="detail-table">
+                        <thead>
+                            <tr>
+                                <th>영역명</th>
+                                <th>입력 점수</th>
+                                <th>반영 비율(가중치)</th>
+                                <th>환산 점수</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detailTableBody">
+                            <!-- 자바스크립트에서 상세 내역 행을 동적으로 삽입합니다. -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 오류 안내용 프리미엄 모달 창 -->
+    <div class="modal-overlay" id="errorModal">
+        <div class="modal-card">
+            <i class="fa-solid fa-circle-exclamation modal-icon"></i>
+            <div class="modal-title">입력 오류 안내</div>
+            <div class="modal-body" id="modalErrorMessage">
+                올바른 점수를 입력하세요.
+            </div>
+            <button class="btn-modal-close" onclick="closeErrorModal()">확인</button>
+        </div>
+    </div>
+
+    <!-- 하단 카피라이트 -->
+    <footer>
+        <div class="footer-container">
+            <p>본 사이트의 합격 예측 결과는 모의 계산 로직에 기초한 참고용 자료입니다. 실제 지원 시 대학별 공식 모집요강을 반드시 재확인하시기 바랍니다.</p>
+            <p>© 2026 합격해라 (PassRadar). All Rights Reserved.</p>
+        </div>
+    </footer>
+
+    <!-- 
+      =========================================
+      [13. 자바스크립트 (JavaScript) 영역]
+      대학 데이터 모델 및 점수 변환, 합/불 판독 알고리즘 구현부입니다.
+      =========================================
+    -->
+    <script>
+        /* 
+          ==================================================
+          [★ 중요: 대학별 설정 데이터 및 커트라인/반영 비율 관리 ★]
+          코딩을 전혀 못 하셔도 아래 데이터(객체)를 수정해 대학/학과를 추가하거나
+          반영 비중, 영어 등급 점수, 커트라인(Cutoff)을 간편하게 변경할 수 있습니다.
+          ==================================================
+        */
+        const universityDatabase = {
+            "korea": {
+                name: "고려대학교",
+                departments: {
+                    "computer": {
+                        name: "컴퓨터학과",
+                        group: "가군",
+                        cutoff: 395.5,
+                        // 과목별 반영 비중 (국어, 수학, 탐구)
+                        weights: { korean: 0.30, math: 0.40, inquiry: 0.30 },
+                        // 영어 등급별 반영 점수
+                        englishBonus: { 1: 100, 2: 98, 3: 95, 4: 90, 5: 80, 6: 70, 7: 60, 8: 50, 9: 40 },
+                        // 한국사 등급별 반영 점수 (가산)
+                        historyBonus: { 1: 10, 2: 10, 3: 10, 4: 10, 5: 9.8, 6: 9.6, 7: 9.4, 8: 9.2, 9: 9.0 }
+                    },
+                    "business": {
+                        name: "경영학과",
+                        group: "가군",
+                        cutoff: 393.0,
+                        weights: { korean: 0.35, math: 0.35, inquiry: 0.30 },
+                        englishBonus: { 1: 100, 2: 98, 3: 95, 4: 90, 5: 80, 6: 70, 7: 60, 8: 50, 9: 40 },
+                        historyBonus: { 1: 10, 2: 10, 3: 10, 4: 10, 5: 9.8, 6: 9.6, 7: 9.4, 8: 9.2, 9: 9.0 }
+                    }
+                }
+            },
+            "seoul": {
+                name: "서울대학교",
+                departments: {
+                    "electrical": {
+                        name: "전기공학부",
+                        group: "나군",
+                        cutoff: 408.0,
+                        // 국어 33.3%, 수학 40%, 탐구 26.7% 반영
+                        weights: { korean: 0.333, math: 0.40, inquiry: 0.267 },
+                        // 서울대는 감점 방식 등을 100점 만점 기준 보정하여 처리
+                        englishBonus: { 1: 100, 2: 99.5, 3: 98.5, 4: 97.0, 5: 95.5, 6: 94.0, 7: 92.5, 8: 91.0, 9: 89.5 },
+                        historyBonus: { 1: 10, 2: 10, 3: 10, 4: 10, 5: 9.6, 6: 9.2, 7: 8.8, 8: 8.4, 9: 8.0 }
+                    },
+                    "medicine": {
+                        name: "의예과",
+                        group: "나군",
+                        cutoff: 416.5,
+                        weights: { korean: 0.333, math: 0.40, inquiry: 0.267 },
+                        englishBonus: { 1: 100, 2: 99.5, 3: 98.5, 4: 97.0, 5: 95.5, 6: 94.0, 7: 92.5, 8: 91.0, 9: 89.5 },
+                        historyBonus: { 1: 10, 2: 10, 3: 10, 4: 10, 5: 9.6, 6: 9.2, 7: 8.8, 8: 8.4, 9: 8.0 }
+                    }
+                }
+            },
+            "yonsei": {
+                name: "연세대학교",
+                departments: {
+                    "business": {
+                        name: "경영학과",
+                        group: "가군",
+                        cutoff: 391.8,
+                        weights: { korean: 0.333, math: 0.333, inquiry: 0.333 },
+                        // 연세대 고유 영어 등급 점수표
+                        englishBonus: { 1: 100, 2: 95, 3: 87.5, 4: 75, 5: 60, 6: 40, 7: 25, 8: 12.5, 9: 0 },
+                        historyBonus: { 1: 10, 2: 10, 3: 10, 4: 10, 5: 9.8, 6: 9.6, 7: 9.4, 8: 9.2, 9: 9.0 }
+                    },
+                    "ai": {
+                        name: "인공지능학과",
+                        group: "가군",
+                        cutoff: 388.5,
+                        weights: { korean: 0.25, math: 0.50, inquiry: 0.25 },
+                        englishBonus: { 1: 100, 2: 95, 3: 87.5, 4: 75, 5: 60, 6: 40, 7: 25, 8: 12.5, 9: 0 },
+                        historyBonus: { 1: 10, 2: 10, 3: 10, 4: 10, 5: 9.8, 6: 9.6, 7: 9.4, 8: 9.2, 9: 9.0 }
+                    }
+                }
+            }
+        };
+
+        // 초기화 코드: 문서가 로드되면 실행됩니다.
+        window.addEventListener('DOMContentLoaded', () => {
+            loadUniversities();
+        });
+
+        // 1. 대학교 선택 드롭다운 목록 생성
+        function loadUniversities() {
+            const univSelect = document.getElementById('universitySelect');
+            univSelect.innerHTML = ''; // 초기화
+
+            for (const key in universityDatabase) {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = universityDatabase[key].name;
+                univSelect.appendChild(option);
+            }
+
+            // 첫 번째 대학의 학과들 자동 로드
+            onUniversityChange();
+        }
+
+        // 2. 대학교 선택 변경 시 대응 함수
+        function onUniversityChange() {
+            const univSelect = document.getElementById('universitySelect');
+            const deptSelect = document.getElementById('departmentSelect');
+            const selectedUnivKey = univSelect.value;
+            
+            deptSelect.innerHTML = ''; // 학과 선택 초기화
+
+            const departments = universityDatabase[selectedUnivKey].departments;
+            for (const key in departments) {
+                const option = document.createElement('option');
+                option.value = key;
+                option.textContent = departments[key].name;
+                deptSelect.appendChild(option);
+            }
+
+            // 학과가 바뀌었으므로 뱃지 및 설명 텍스트 업데이트
+            onDepartmentChange();
+        }
+
+        // 3. 학과 선택 변경 시 모집군 및 비중 안내문 업데이트
+        function onDepartmentChange() {
+            const univSelect = document.getElementById('universitySelect').value;
+            const deptSelect = document.getElementById('departmentSelect').value;
+            
+            if (!univSelect || !deptSelect) return;
+
+            const deptInfo = universityDatabase[univSelect].departments[deptSelect];
+            
+            // 모집군 뱃지 갱신
+            const badge = document.getElementById('targetGroupBadge');
+            badge.textContent = deptInfo.group;
+            
+            // 모집군별 뱃지 스타일 리셋 및 재할당
+            badge.className = 'group-badge'; // 기본 클래스
+            if (deptInfo.group === '가군') badge.classList.add('ga');
+            else if (deptInfo.group === '나군') badge.classList.add('na');
+            else if (deptInfo.group === '다군') badge.classList.add('da');
+
+            // 반영 비중 텍스트 갱신
+            const text = document.getElementById('targetSummaryText');
+            const w = deptInfo.weights;
+            text.textContent = `국어 ${(w.korean * 100).toFixed(0)}%, 수학 ${(w.math * 100).toFixed(0)}%, 탐구 ${(w.inquiry * 100).toFixed(0)}% 반영 (영어/한국사 가산)`;
+        }
+
+        /* 
+          =========================================
+          [오류 알림용 모달 제어 함수]
+          =========================================
+        */
+        function showErrorModal(message) {
+            const modal = document.getElementById('errorModal');
+            const modalMessage = document.getElementById('modalErrorMessage');
+            modalMessage.innerHTML = message;
+            modal.classList.add('active');
+        }
+
+        function closeErrorModal() {
+            const modal = document.getElementById('errorModal');
+            modal.classList.remove('active');
+        }
+
+        /* 
+          =========================================
+          [수능 점수 정합성 검증 (Validation)]
+          입력값에 음수, 범위를 벗어난 수, 빈칸 등이 있는지 검증합니다.
+          =========================================
+        */
+        function validateScores(koreanStd, koreanPercent, mathStd, mathPercent, inquiry1Std, inquiry2Std) {
+            let errors = [];
+
+            // 1. 빈칸 검사
+            if (isNaN(koreanStd) || isNaN(koreanPercent) || isNaN(mathStd) || isNaN(mathPercent) || isNaN(inquiry1Std) || isNaN(inquiry2Std)) {
+                errors.push("모든 영역의 점수를 빈칸 없이 정확하게 기입해 주세요.");
+                return errors;
+            }
+
+            // 2. 표준점수 범위 검사 (보통 국어/수학 표준점수는 0~200, 탐구는 과목당 0~100 사이입니다.)
+            if (koreanStd < 0 || koreanStd > 200) {
+                errors.push("<strong>국어 표준점수</strong>는 0점에서 200점 사이로 입력해야 합니다.");
+            }
+            if (mathStd < 0 || mathStd > 200) {
+                errors.push("<strong>수학 표준점수</strong>는 0점에서 200점 사이로 입력해야 합니다.");
+            }
+            if (inquiry1Std < 0 || inquiry1Std > 100) {
+                errors.push("<strong>탐구1 표준점수</strong>는 0점에서 100점 사이로 입력해야 합니다.");
+            }
+            if (inquiry2Std < 0 || inquiry2Std > 100) {
+                errors.push("<strong>탐구2 표준점수</strong>는 0점에서 100점 사이로 입력해야 합니다.");
+            }
+
+            // 3. 백분위 범위 검사 (백분위는 0~100 사이입니다.)
+            if (koreanPercent < 0 || koreanPercent > 100) {
+                errors.push("<strong>국어 백분위</strong>는 0%에서 100% 사이로 입력해야 합니다.");
+            }
+            if (mathPercent < 0 || mathPercent > 100) {
+                errors.push("<strong>수학 백분위</strong>는 0%에서 100% 사이로 입력해야 합니다.");
+            }
+
+            return errors;
+        }
+
+        /* 
+          ==================================================
+          [★ 중요: 핵심 점수 변환 및 합/불 판독 알고리즘 ★]
+          이 함수는 사용자가 입력한 데이터와 대학교 가중치를 이용해
+          최종 변환 점수를 산출하고 커트라인과 대조하여 결과를 반환합니다.
+          ==================================================
+        */
+        function calculatePrediction() {
+            // 입력값 가져오기
+            const koreanStd = parseInt(document.getElementById('koreanStd').value);
+            const koreanPercent = parseInt(document.getElementById('koreanPercent').value);
+            const mathStd = parseInt(document.getElementById('mathStd').value);
+            const mathPercent = parseInt(document.getElementById('mathPercent').value);
+            const inquiry1Std = parseInt(document.getElementById('inquiry1Std').value);
+            const inquiry2Std = parseInt(document.getElementById('inquiry2Std').value);
+            
+            const englishGrade = parseInt(document.getElementById('englishGrade').value);
+            const historyGrade = parseInt(document.getElementById('historyGrade').value);
+
+            // 1. 유효성 검사 (Validation)
+            const validationErrors = validateScores(koreanStd, koreanPercent, mathStd, mathPercent, inquiry1Std, inquiry2Std);
+            
+            if (validationErrors.length > 0) {
+                // 에러 메시지들을 하나로 묶어 모달 창을 띄웁니다.
+                // 기획서의 필수 텍스트 "올바른 점수를 입력하세요"가 포함되도록 최상단에 멘트 배치
+                const errorMessage = `<strong>올바른 점수를 입력하세요.</strong><br><br>` + validationErrors.join("<br>");
+                showErrorModal(errorMessage);
+                return;
+            }
+
+            // 2. 대학 및 학과 가중치 정보 가져오기
+            const selectedUnivKey = document.getElementById('universitySelect').value;
+            const selectedDeptKey = document.getElementById('departmentSelect').value;
+            
+            const univData = universityDatabase[selectedUnivKey];
+            const deptData = univData.departments[selectedDeptKey];
+
+            const weights = deptData.weights;
+            const cutoff = deptData.cutoff;
+
+            /*
+               [대학별 환산 점수 표준 계산 로직]
+               실제 대학 환산 점수는 백분위 변환 표준점수를 사용하나, 
+               본 모의 시뮬레이터는 아래 공식의 표준화된 모의 데이터 로직을 따릅니다:
+               
+               1단계: 국어 표준점수 * 국어 반영비율 * 2.2
+               2단계: 수학 표준점수 * 수학 반영비율 * 2.2
+               3단계: 탐구 표준점수 합 * 탐구 반영비율 * 2.2
+               4단계: 위 영역 환산 합산값 + 영어 가산점 + 한국사 가산점 = 내 대학 환산 총점
+            */
+            const inquirySumStd = inquiry1Std + inquiry2Std;
+
+            // 과목별 세부 환산값 계산 (소수점 셋째자리 반올림)
+            const korScore = parseFloat((koreanStd * weights.korean * 2.2).toFixed(3));
+            const mathScore = parseFloat((mathStd * weights.math * 2.2).toFixed(3));
+            const inquiryScore = parseFloat((inquirySumStd * weights.inquiry * 2.2).toFixed(3));
+
+            // 영어 및 한국사 가산점
+            const engBonus = deptData.englishBonus[englishGrade] || 0;
+            const histBonus = deptData.historyBonus[historyGrade] || 0;
+
+            // 최종 대학 환산 총점 (소수점 둘째자리까지 반올림)
+            const totalScore = parseFloat((korScore + mathScore + inquiryScore + engBonus + histBonus).toFixed(2));
+
+            // 3. 커트라인과의 점수 차이 계산
+            const scoreDiff = parseFloat((totalScore - cutoff).toFixed(2));
+
+            // 4. 합/불 합격 조건 판독 로직 (기획서 조건문 적용)
+            let resultClass = "";
+            let resultBadgeText = "";
+            let resultDescText = "";
+
+            if (scoreDiff >= 15) {
+                resultClass = "safe";
+                resultBadgeText = "안정";
+                resultDescText = "합격 커트라인보다 15점 이상 높은 안전한 지원입니다. (최초합 유력)";
+            } else if (scoreDiff >= 5 && scoreDiff < 15) {
+                resultClass = "appropriate";
+                resultBadgeText = "적정";
+                resultDescText = "합격 커트라인보다 5점 이상 높으며, 합격 가능성이 아주 높습니다. (안정적 합격선)";
+            } else if (scoreDiff >= -5 && scoreDiff < 5) {
+                resultClass = "bold";
+                resultBadgeText = "소신 / 경합";
+                resultDescText = "합격 커트라인과 점수 차가 매우 적어 당해 경쟁률 및 추가합격 변수에 따라 당락이 결정됩니다.";
+            } else {
+                resultClass = "danger";
+                resultBadgeText = "불가";
+                resultDescText = "합격 커트라인보다 5점 이상 부족하여 현시점에서는 불합격 가능성이 높습니다. 신중히 결정해 주세요.";
+            }
+
+            // 5. 우측 결과 화면 데이터 갱신
+            document.getElementById('userScoreVal').textContent = totalScore.toFixed(2);
+            document.getElementById('cutoffScoreVal').textContent = cutoff.toFixed(1);
+            
+            // 점수 차이 포맷팅 (+ 또는 - 기호 삽입)
+            const diffEl = document.getElementById('scoreDiffVal');
+            const diffBlock = document.getElementById('diffBlock');
+            
+            diffEl.className = 'diff-value'; // 클래스 리셋
+            if (scoreDiff > 0) {
+                diffEl.textContent = `+${scoreDiff.toFixed(2)}점`;
+                diffEl.classList.add('diff-plus');
+            } else if (scoreDiff < 0) {
+                diffEl.textContent = `${scoreDiff.toFixed(2)}점`;
+                diffEl.classList.add('diff-minus');
+            } else {
+                diffEl.textContent = `0.00점`;
+                diffEl.classList.add('diff-zero');
+            }
+
+            // 결과 등급 카드 내용/클래스 변경
+            const statusCard = document.getElementById('resultStatusCard');
+            statusCard.className = 'status-card ' + resultClass;
+            document.getElementById('resultStatusBadge').textContent = resultBadgeText;
+            document.getElementById('resultStatusDesc').textContent = resultDescText;
+
+            // 6. 시각적 비교 게이지 (Meter Bar) 마커 핀 위치 동적 계산
+            // 커트라인을 50% 지점에 두고, -20점부터 +20점의 범위를 0%~100% 스케일로 시각화
+            let markerPercentage = 50 + (scoreDiff * 2.5); // 1점 차이당 2.5%씩 이동
+            if (markerPercentage < 3) markerPercentage = 3;  // 최소 좌측 마진
+            if (markerPercentage > 97) markerPercentage = 97; // 최대 우측 마진
+
+            const userMarker = document.getElementById('userMarker');
+            userMarker.style.left = `${markerPercentage}%`;
+            document.getElementById('userMarkerLabel').textContent = `내 점수 (${totalScore.toFixed(1)})`;
+
+            // 7. 성적 환산 세부 내역 표 갱신
+            const tableBody = document.getElementById('detailTableBody');
+            tableBody.innerHTML = `
+                <tr>
+                    <td><strong>국어 (표준점수)</strong></td>
+                    <td>${koreanStd}점 (백분위 ${koreanPercent}%)</td>
+                    <td>${(weights.korean * 100).toFixed(1)}% (x2.2)</td>
+                    <td><strong>${korScore.toFixed(2)}점</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>수학 (표준점수)</strong></td>
+                    <td>${mathStd}점 (백분위 ${mathPercent}%)</td>
+                    <td>${(weights.math * 100).toFixed(1)}% (x2.2)</td>
+                    <td><strong>${mathScore.toFixed(2)}점</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>탐구 2과목 (표준점수 합)</strong></td>
+                    <td>합산 ${inquirySumStd}점 <br><span style="font-size: 11px; color: var(--text-muted);">(탐구1 ${inquiry1Std}점, 탐구2 ${inquiry2Std}점)</span></td>
+                    <td>${(weights.inquiry * 100).toFixed(1)}% (x2.2)</td>
+                    <td><strong>${inquiryScore.toFixed(2)}점</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>영어 (가감점)</strong></td>
+                    <td>${englishGrade}등급</td>
+                    <td>등급별 고정 반영</td>
+                    <td><strong>+${engBonus.toFixed(1)}점</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>한국사 (가산점)</strong></td>
+                    <td>${historyGrade}등급</td>
+                    <td>등급별 고정 반영</td>
+                    <td><strong>+${histBonus.toFixed(1)}점</strong></td>
+                </tr>
+                <tr style="background-color: #f8fafc; font-weight: 700; border-top: 1.5px solid var(--border-color);">
+                    <td colspan="3" style="color: var(--primary-navy);">최종 대학 환산 합계</td>
+                    <td style="color: var(--accent-blue); font-size: 1.05rem;">${totalScore.toFixed(2)}점</td>
+                </tr>
+            `;
+
+            // 8. 플레이스홀더를 숨기고 결과 활성화
+            document.getElementById('placeholderView').style.display = 'none';
+            document.getElementById('resultView').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
